@@ -12,7 +12,8 @@ if (MOCK) {
   window.api = {
     getState: async () => ({ config: JSON.parse(localStorage.vitro || '{}'), screen: { w: innerWidth, h: innerHeight, offX: 0, offY: 0 }, wallpaper: wall }),
     saveConfig: async (c2) => { localStorage.vitro = JSON.stringify(c2); },
-    setIgnore() {}, editState() {}, shape() {}, liveBlur() {}, sys: async () => ({ cpu: 23, ramUsed: 9.4, ramTotal: 16 }), onUpdate() {}, onCursor() {},
+    setIgnore() {}, editState() {}, shape() {}, liveBlur() {}, sys: async () => ({ cpu: 23, ramUsed: 9.4, ramTotal: 16 }), icon: async () => null,
+    apps: async () => ['Chrome', 'Claude', 'Discord', 'Esabora', 'Spotify', 'Visual Studio Code', 'VLC', 'Paramètres', 'Calculatrice'].map((n) => ({ name: n, target: 'C:\\' + n + '.lnk' })), onUpdate() {}, onCursor() {},
     update: { check: async () => ({ available: false }), install: async () => ({ ok: true }) }, open: async (t) => console.log('open', t), pickFile: async () => null,
     media: { get: async () => ({ title: 'Nightcall', artist: 'Kavinsky', status: 'Playing' }), key: async () => {}, thumb: async () => null },
     ha: {
@@ -28,6 +29,7 @@ if (MOCK) {
 const $ = (s, r = document) => r.querySelector(s);
 const stage = $('#stage'), modal = $('#modal');
 const THEME = { blur: 30, op: 16, radius: 26, tint: 'light', accent: '#7ab8ff', live: true };
+const TINTS = { light: '255, 255, 255', dark: '12, 14, 28', night: '8, 9, 14' };
 let S = { widgets: [], theme: { ...THEME } }, scr = { w: 1920, h: 1080, offX: 0, offY: 0 }, rawWall = null, editing = false;
 const live = new Map(); // id -> { node, cleanup }
 
@@ -54,7 +56,8 @@ async function buildWall() {
 function applyTheme() {
   const r = document.documentElement.style, t = S.theme;
   r.setProperty('--r', t.radius + 'px'); r.setProperty('--op', t.op / 100);
-  r.setProperty('--tint', t.tint === 'dark' ? '12, 14, 28' : '255, 255, 255'); r.setProperty('--accent', t.accent);
+  r.setProperty('--tint', TINTS[t.tint] || TINTS.light); r.setProperty('--accent', t.accent);
+  r.setProperty('--hl', t.tint === 'night' ? .2 : t.tint === 'dark' ? .4 : .55); document.body.classList.toggle('night', t.tint === 'night');
   r.setProperty('--sw', scr.w + 'px'); r.setProperty('--sh', scr.h + 'px');
 }
 
@@ -99,6 +102,11 @@ function drawLive() {
     const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     g.drawImage(B, (w.x + scr.offX) * k, (w.y + scr.offY) * k, w.w * k, hh * k, 0, 0, cw, chh);
   }
+  if (launcher) {
+    const { x, y, w: lw, h: lh, cv } = launcher;
+    if (cv.width !== lw / 2) { cv.width = lw / 2; cv.height = lh / 2; }
+    cv.getContext('2d').drawImage(B, (x + scr.offX) * k, (y + scr.offY) * k, lw * k, lh * k, 0, 0, cv.width, cv.height);
+  }
 }
 function liveLoop() { if (!liveOn) return; drawLive(); vid.requestVideoFrameCallback(liveLoop); }
 async function startLive() {
@@ -125,6 +133,7 @@ function sendShape(delay = 0) {
   shapeT = setTimeout(() => {
     const rects = S.widgets.filter((w) => live.has(w.id)).map((w) => ({ x: w.x - 14, y: w.y - 10, width: w.w + 28, height: w.h + (live.get(w.id).extra || 0) + 36 }));
     const t = document.getElementById('toast');
+    if (launcher) { const r = launcher.node.getBoundingClientRect(); rects.push({ x: r.left - 14, y: r.top - 14, width: r.width + 28, height: r.height + 40 }); }
     if (t && !t.hidden) { const r = t.getBoundingClientRect(); rects.push({ x: r.left - 20, y: r.top - 20, width: r.width + 40, height: r.height + 40 }); }
     api.shape(rects);
   }, delay);
@@ -187,6 +196,40 @@ function dragify(w, edit) {
   });
 }
 
+/* ---------- Lanceur d'applications (ouvert depuis le dock) ---------- */
+let launcher = null, appsCache = null;
+function closeLauncher() { if (!launcher) return; launcher.node.remove(); launcher = null; sendShape(30); }
+async function openLauncher(w) {
+  if (launcher) return closeLauncher();
+  if (editing) return;
+  appsCache = appsCache || await api.apps() || [];
+  const lw = Math.min(600, innerWidth - 24), lh = Math.min(440, innerHeight - 24);
+  const x = Math.max(12, Math.min(innerWidth - lw - 12, Math.round(w.x + w.w / 2 - lw / 2)));
+  const y = w.y - lh - 14 >= 8 ? w.y - lh - 14 : Math.min(innerHeight - lh - 12, w.y + w.h + 14);
+  const cv = el('canvas'), grid = el('div', { class: 'lgrid' });
+  const q = el('input', { class: 'lsearch', placeholder: 'Rechercher une application…', oninput: () => draw(), onkeydown: (e) => {
+    if (e.key === 'Enter') { const f = grid.querySelector('button'); if (f) f.click(); } if (e.key === 'Escape') closeLauncher(); } });
+  const run = (t) => { api.open(t); closeLauncher(); };
+  const draw = () => {
+    const f = q.value.trim().toLowerCase();
+    const pinned = (w.cfg.items || []).filter((a) => !f || a.name.toLowerCase().includes(f));
+    const rest = appsCache.filter((a) => !f || a.name.toLowerCase().includes(f)).slice(0, 72);
+    const cell = (a) => el('button', { title: a.name, onclick: () => run(a.target) }, realIcon(el('span', { class: 'li', innerHTML: svg(kindIcon(a.target)) }), a.target), el('span', {}, a.name));
+    grid.replaceChildren(
+      ...(pinned.length ? [el('div', { class: 'lhead' }, 'Épinglées'), ...pinned.map(cell)] : []),
+      el('div', { class: 'lhead' }, f ? 'Résultats' : 'Toutes les applications'),
+      ...(rest.length ? rest.map(cell) : [el('div', { class: 'empty', style: 'grid-column:1/-1' }, 'Aucune application trouvée.')]));
+  };
+  const node = el('div', { id: 'launcher', class: rawWall ? '' : 'nowall' }, el('div', { class: 'bg' }, cv), el('div', { class: 'tint' }),
+    el('div', { class: 'lbody' }, el('div', { class: 'lbar' }, el('span', { class: 'si', innerHTML: svg('search') }), q), grid));
+  Object.assign(node.style, { left: x + 'px', top: y + 'px', width: lw + 'px', height: lh + 'px' });
+  node.querySelector('.bg').style.backgroundPosition = `${-(x + scr.offX)}px ${-(y + scr.offY)}px`;
+  document.body.append(node); launcher = { node, cv, x, y, w: lw, h: lh };
+  draw(); drawLive(); sendShape(0); setTimeout(() => q.focus(), 60);
+}
+addEventListener('pointerdown', (e) => { if (launcher && !e.target.closest('#launcher') && !e.target.closest('.dk')) closeLauncher(); }, true);
+addEventListener('blur', () => closeLauncher());
+
 /* ---------- Fenêtres modales ---------- */
 function sheet(title, build) {
   $('h2', modal).textContent = title; const body = $('.sheet-body', modal); body.replaceChildren();
@@ -225,8 +268,8 @@ function openLook() {
     const rng = (label, k, min, max, rebuild) => field(label, el('input', { type: 'range', min, max, value: t0[k], oninput: (e) => {
       t0[k] = +e.target.value; applyTheme(); save(); drawLive(); if (rebuild) { clearTimeout(t); t = setTimeout(buildWall, 120); }
     } }));
-    const sel = el('select', { onchange: (e) => { t0.tint = e.target.value; applyTheme(); save(); } },
-      el('option', { value: 'light' }, 'Verre clair'), el('option', { value: 'dark' }, 'Verre fumé'));
+    const sel = el('select', { onchange: (e) => { t0.tint = e.target.value; if (t0.tint === 'night' && t0.op < 40) t0.op = 46; applyTheme(); save(); if (t0.tint === 'night') openLook(); } },
+      el('option', { value: 'light' }, 'Verre clair'), el('option', { value: 'dark' }, 'Verre fumé'), el('option', { value: 'night' }, 'Nuit (verre sombre profond)'));
     sel.value = t0.tint;
     const src = el('select', { onchange: (e) => { t0.live = e.target.value === '1'; save(); t0.live ? startLive() : stopLive(); } },
       el('option', { value: '1' }, 'En direct (fonds animés, fenêtres)'), el('option', { value: '0' }, 'Fond d’écran Windows fixe (plus léger)'));
@@ -259,13 +302,13 @@ async function openHA() {
 
 /* ---------- Mode édition et clics traversants ---------- */
 function setEdit(v) {
-  editing = v; document.body.classList.toggle('edit', v); if (!v) closeSheet();
+  editing = v; document.body.classList.toggle('edit', v); if (!v) closeSheet(); closeLauncher();
   api.editState(v); api.setIgnore(!v); hot = v; sendShape(30);
 }
 let hot = false;
 addEventListener('mousemove', (e) => {
   if (editing) return;
-  const over = !!(e.target.closest && e.target.closest('.widget, #toast'));
+  const over = !!(e.target.closest && e.target.closest('.widget, #toast, #launcher'));
   if (over !== hot) { hot = over; api.setIgnore(!over); }
 });
 // Sortie de la fenêtre : on attend un court instant, car basculer le mode « clic traversant » déclenche de faux mouseleave (survol qui clignote).
@@ -301,6 +344,7 @@ api.onWallpaper((d) => { rawWall = d; buildWall(); });
     { id: uid(), type: 'calendar', x: innerWidth - 348, y: 444, w: 300, h: 290 },
     { id: uid(), type: 'notes', x: 48, y: 48, w: 280, h: 220 },
   ] : st.config.widgets;
+  S.widgets.forEach((w) => { if (w.type === 'media' && !(w.cfg && w.cfg.v2)) { w.w = 240; w.h = 240; w.cfg = { ...(w.cfg || {}), v2: 1 }; } });
   S.widgets.forEach((w) => { if (w.type === 'calendar' && !(w.cfg && w.cfg.v3)) { if (w.h >= 380) w.h = 290; w.cfg = { ...(w.cfg || {}), v3: 1 }; } }); // calendrier repliable
   applyTheme(); await buildWall();
   S.widgets.forEach(mount);

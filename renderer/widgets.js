@@ -66,17 +66,21 @@ const WX = {
 const HA_ACT = ['light', 'switch', 'fan', 'input_boolean', 'cover', 'media_player', 'scene', 'script', 'button', 'input_button', 'climate', 'humidifier', 'siren', 'vacuum'];
 const HA_ON = ['on', 'open', 'playing', 'home', 'heat', 'cool', 'unlocked', 'cleaning'];
 
+// Remplace une icône au trait par la vraie icône Windows de la cible, quand elle existe.
+const realIcon = (holder, target) => { api.icon(target).then((u) => { if (u) holder.replaceChildren(el('img', { src: u, alt: '', draggable: false })); }).catch(() => {}); return holder; };
+const kindIcon = (t) => (/^https?:/i.test(t) ? 'globe' : /\.[a-z0-9]{2,5}$/i.test(t) ? 'file' : 'folder');
+
 window.WIDGETS = {
   clock: {
     name: 'Horloge', icon: 'clock', desc: 'Heure et date du jour', w: 300, h: 150,
-    fields: [{ k: 'seconds', label: 'Afficher les secondes', type: 'bool' }],
+    fields: [{ k: 'seconds', label: 'Afficher les secondes', type: 'bool' }, { k: 'short', label: 'Date courte (mar. 8 déc.)', type: 'bool' }],
     render(b, w) {
       const t = el('div', { class: 'time' }), s = el('div', { class: 'sub' });
       b.append(el('div', { class: 'center clock' + (w.cfg.seconds ? ' sec' : '') }, t, s));
       return every(1000, () => {
         const d = new Date();
         t.textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', ...(w.cfg.seconds ? { second: '2-digit' } : {}) });
-        s.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        s.textContent = d.toLocaleDateString('fr-FR', w.cfg.short ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long' });
       });
     },
   },
@@ -234,7 +238,7 @@ window.WIDGETS = {
       b.append(el('div', { class: 'wtitle' }, w.cfg.title || 'Raccourcis'));
       if (!items.length) return void b.append(el('div', { class: 'center empty' }, 'Ajoute des raccourcis dans les réglages (⚙)'));
       b.append(el('div', { class: 'sc' }, items.map((it) => el('button', { title: it.target, onclick: () => api.open(it.target) },
-        ico(/^https?:/i.test(it.target) ? 'globe' : /\.[a-z0-9]{2,5}$/i.test(it.target) ? 'file' : 'folder'), el('span', {}, it.name)))));
+        realIcon(ico(kindIcon(it.target)), it.target), el('span', {}, it.name)))));
     },
     custom(body, w, ctx) {
       w.cfg.items = w.cfg.items || [];
@@ -277,29 +281,63 @@ window.WIDGETS = {
   },
 
   media: {
-    name: 'Lecture en cours', icon: 'music', desc: 'Jaquette, titre, lecture/pause, volume', w: 320, h: 170,
-    render(b) {
-      const cover = el('div', { class: 'cover', innerHTML: svg('music') });
+    name: 'Lecture en cours', icon: 'music', desc: 'Grande jaquette, titre et commandes au survol', w: 240, h: 240,
+    fields: [{ k: 'always', label: 'Toujours afficher titre et commandes', type: 'bool' }],
+    render(b, w) {
+      const art = el('div', { class: 'art', innerHTML: svg('music') });
       const tt = el('div', { class: 'tt' }, '—'), ar = el('div', { class: 'ar' }, 'Rien en lecture');
       const pp = el('button', { class: 'pp', innerHTML: svg('play'), onclick: () => key('play') });
+      const eq = el('div', { class: 'eq' }, el('i'), el('i'), el('i'), el('i'));
       const key = (k) => { api.media.key(k); setTimeout(poll, 400); };
       const cb = (name, k, title) => el('button', { innerHTML: svg(name), title, onclick: () => key(k) });
+      const box = el('div', { class: 'np' + (w.cfg.always ? ' always' : '') }, art, eq,
+        el('div', { class: 'npo' }, el('div', { class: 'minfo' }, tt, ar),
+          el('div', { class: 'ctl' }, cb('voldown', 'down', 'Volume −'), cb('prev', 'prev', 'Précédent'), pp, cb('next', 'next', 'Suivant'), cb('volup', 'up', 'Volume +'))));
       let last = null, playing = null;
       const poll = async () => {
         const m = await api.media.get(), id = (m.title || '') + '|' + (m.artist || '');
         tt.textContent = m.title || '—'; ar.textContent = m.title ? (m.artist || '') : m.error ? 'Erreur : ' + m.error : 'Rien en lecture';
-        if ((m.status === 'Playing') !== playing) { playing = m.status === 'Playing'; pp.innerHTML = svg(playing ? 'pause' : 'play'); }
+        if ((m.status === 'Playing') !== playing) { playing = m.status === 'Playing'; pp.innerHTML = svg(playing ? 'pause' : 'play'); box.classList.toggle('playing', playing); }
         if (id !== last) {
           last = id;
           const t = m.title ? await api.media.thumb() : null;
-          if (t) cover.replaceChildren(el('img', { src: t })); else cover.innerHTML = svg('music');
+          box.classList.toggle('noart', !t);
+          if (t) art.replaceChildren(el('img', { src: t, draggable: false })); else art.innerHTML = svg('music');
         }
       };
-      b.append(el('div', { class: 'media' },
-        el('div', { class: 'mtop' }, cover, el('div', { class: 'minfo' }, tt, ar)),
-        el('div', { class: 'ctl' }, cb('voldown', 'down', 'Volume −'), cb('prev', 'prev', 'Précédent'), pp, cb('next', 'next', 'Suivant'), cb('volup', 'up', 'Volume +'))));
+      box.classList.add('noart');
+      b.classList.add('flush'); b.append(box);
       return every(2500, poll);
     },
+  },
+
+  dock: {
+    name: 'Dock', icon: 'grid', desc: 'Barre d’applis flottante, avec lanceur et recherche', w: 620, h: 66,
+    defaults: { items: [], clock: true, battery: true },
+    fields: [{ k: 'clock', label: 'Afficher l’heure', type: 'bool' }, { k: 'battery', label: 'Afficher la batterie', type: 'bool' }],
+    render(b, w) {
+      const bar = el('div', { class: 'dock' });
+      const btn = (title, child, fn) => el('button', { class: 'dk', title, onclick: fn }, child);
+      bar.append(btn('Applications', el('span', { class: 'dki', innerHTML: svg('grid') }), () => openLauncher(w)));
+      const items = w.cfg.items || [];
+      if (items.length) bar.append(el('span', { class: 'dsep' }));
+      for (const it of items) bar.append(btn(it.name, realIcon(el('span', { class: 'dki', innerHTML: svg(kindIcon(it.target)) }), it.target), () => api.open(it.target)));
+      if (!items.length) bar.append(el('span', { class: 'dhint' }, 'Ajoute tes applis via ⚙ (mode édition)'));
+      const stops = [];
+      if (w.cfg.clock || w.cfg.battery) bar.append(el('span', { class: 'dsep' }));
+      if (w.cfg.clock) { const c = el('span', { class: 'dclock' }); bar.append(c); stops.push(every(5000, () => { c.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); })); }
+      if (w.cfg.battery && navigator.getBattery) {
+        const ring = el('span', { class: 'dbat', title: 'Batterie' }, el('b'));
+        bar.append(ring);
+        navigator.getBattery().then((x) => {
+          const up = () => { const p = Math.round(x.level * 100); ring.style.setProperty('--p', p); ring.firstChild.textContent = p; ring.classList.toggle('chg', x.charging); };
+          up(); x.addEventListener('levelchange', up); x.addEventListener('chargingchange', up);
+        }).catch(() => ring.remove());
+      }
+      b.classList.add('flush'); b.append(bar);
+      return () => stops.forEach((s) => s());
+    },
+    custom(body, w, ctx) { WIDGETS.shortcuts.custom(body, w, ctx); },
   },
 
   system: {

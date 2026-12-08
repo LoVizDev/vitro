@@ -1,0 +1,42 @@
+{
+  "version": "1.2.1",
+  "notes": "Canal de mise à jour sur le dépôt LoVizDev/vitro.",
+  "files": [
+    {
+      "path": "app.js",
+      "sha256": "2b42585ebc0c50b3f74fd3bed5616841fb8c95dfaf8658f9fb1071c9b6aa047d"
+    },
+    {
+      "path": "preload.js",
+      "sha256": "b80261757c070ebc448ea46f16c65eb1f8f5cd2c43ad8dd81a71e0998ec972d3"
+    },
+    {
+      "path": "tray.png",
+      "sha256": "96b71944f0b5fc3ce0183405c408757d48e966be7133fa09bfdbf178093b108d"
+    },
+    {
+      "path": "helper.ps1",
+      "sha256": "6cb16ac3d56f77896aa51db5b6586162b84a41d8464c3985a0503898aec6c30a"
+    },
+    {
+      "path": "version.json",
+      "sha256": "803e316eaaee621347f025575de233817c19fc9d9e42062acb3fd13c3ede4a28"
+    },
+    {
+      "path": "renderer/app.js",
+      "sha256": "ec946207e3075e5ab09ff28c5cd0aa4686d878a66085a6424ee17fc022f5fdcd"
+    },
+    {
+      "path": "renderer/index.html",
+      "sha256": "36b3817a44ab2b488135c07d672faec67cc7c7d031b967c79b7aced73e0806f9"
+    },
+    {
+      "path": "renderer/style.css",
+      "sha256": "a40f20d5946a720d7f093d4332d017764af8254d6be3b9407666aa55cb0f050e"
+    },
+    {
+      "path": "renderer/widgets.js",
+      "sha256": "a6601d3b4bd8d133e557d6857b677ff7fef5f2ecaf7611beeb3f7ca5de979c4f"
+    }
+  ]
+}

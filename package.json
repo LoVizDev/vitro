@@ -1,0 +1,48 @@
+{
+  "name": "vitro",
+  "version": "1.2.1",
+  "description": "Widgets en verre flouté pour le bureau Windows 11",
+  "author": "Fred",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.frdo1.vitro",
+    "productName": "Vitro",
+    "files": [
+      "main.js",
+      "app.js",
+      "version.json",
+      "preload.js",
+      "tray.png",
+      "renderer/**"
+    ],
+    "extraResources": [
+      "helper.ps1"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Vitro-Setup-${version}.exe"
+    }
+  }
+}

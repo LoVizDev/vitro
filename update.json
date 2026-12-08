@@ -1,6 +1,6 @@
 {
-  "version": "1.2.3",
-  "notes": "La tache sombre qui suivait la souris sous les cartes est supprimée.",
+  "version": "1.2.4",
+  "notes": "Curseur : plus de masque visible ni d'ombre qui suit la souris sous les cartes.",
   "files": [
     {
       "path": "app.js",
@@ -20,11 +20,11 @@
     },
     {
       "path": "version.json",
-      "sha256": "9cbe56d0185e3839ccb522887a3f18861994edb599950e296ce466446c212c99"
+      "sha256": "ea920ac521b582f313673b0464699c899fc410ce47b4afb554df2adcd8d8d4d4"
     },
     {
       "path": "renderer/app.js",
-      "sha256": "1e6bbffa6c26c04d7e40ca8a4bdb1e5b94dff774d240b22b026275d385cdd083"
+      "sha256": "24976f623d650201daad66620de2c7da0951d564b33f89207deb82ad6f2ac399"
     },
     {
       "path": "renderer/index.html",

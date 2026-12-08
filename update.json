@@ -1,6 +1,6 @@
 {
-  "version": "1.3.4",
-  "notes": "Musique : la jaquette est lue autrement (correction du flux Windows).",
+  "version": "1.3.5",
+  "notes": "Musique : la jaquette reste centrée quand on redimensionne la carte.",
   "files": [
     {
       "path": "app.js",
@@ -20,7 +20,7 @@
     },
     {
       "path": "version.json",
-      "sha256": "f0838581e7ab3a388ad28ea581939929efbb0c06c540e397ab0a91fdb199d6dc"
+      "sha256": "f0f96d6ee9677ce2373e6951d6da6c876c89d0851bb7c0777707a80f06689fa0"
     },
     {
       "path": "renderer/app.js",
@@ -32,7 +32,7 @@
     },
     {
       "path": "renderer/style.css",
-      "sha256": "e0f77441916a667a4d639194dbcea1c9c81166e2981667fe0ffac75d9bbc06e5"
+      "sha256": "5dbabff25baf4632e35ac0f09d6c92e40c5f2453f8f1ed9cb3c896575e84c97b"
     },
     {
       "path": "renderer/widgets.js",

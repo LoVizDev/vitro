@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline'; media-src 'self' mediastream: blob:; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com">
+<title>Vitro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="dim"></div>
+<div id="stage"></div>
+<div id="bar">
+  <span class="brand">Vitro</span><small id="ver" class="muted"></small>
+  <button data-act="catalog">＋ Catalogue</button>
+  <button data-act="look">Apparence</button>
+  <button data-act="ha">Home Assistant</button>
+  <button data-act="done" class="primary">Terminé</button>
+</div>
+<div id="hint">Glisse les widgets pour les placer · coin bas-droit pour redimensionner · Ctrl+Alt+W pour revenir ici</div>
+<div id="toast" hidden><b></b><p></p><div class="actions"><button class="btn primary" data-u="go">Installer et relancer</button><button class="btn" data-u="later">Plus tard</button></div></div>
+<div id="modal" hidden><div class="sheet"><div class="sheet-head"><h2></h2><button class="close">✕</button></div><div class="sheet-body"></div></div></div>
+<script src="widgets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

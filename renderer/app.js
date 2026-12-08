@@ -12,7 +12,7 @@ if (MOCK) {
   window.api = {
     getState: async () => ({ config: JSON.parse(localStorage.vitro || '{}'), screen: { w: innerWidth, h: innerHeight, offX: 0, offY: 0 }, wallpaper: wall }),
     saveConfig: async (c2) => { localStorage.vitro = JSON.stringify(c2); },
-    setIgnore() {}, editState() {}, shape() {}, liveBlur() {}, sys: async () => ({ cpu: 23, ramUsed: 9.4, ramTotal: 16 }), onUpdate() {},
+    setIgnore() {}, editState() {}, shape() {}, liveBlur() {}, sys: async () => ({ cpu: 23, ramUsed: 9.4, ramTotal: 16 }), onUpdate() {}, onCursor() {},
     update: { check: async () => ({ available: false }), install: async () => ({ ok: true }) }, open: async (t) => console.log('open', t), pickFile: async () => null,
     media: { get: async () => ({ title: 'Nightcall', artist: 'Kavinsky', status: 'Playing' }), key: async () => {}, thumb: async () => null },
     ha: {
@@ -62,12 +62,24 @@ function applyTheme() {
 let liveOn = false, liveStream = null;
 const vid = document.createElement('video'); vid.muted = true;
 const B = document.createElement('canvas'), bctx = B.getContext('2d');
+const A = document.createElement('canvas'), actx = A.getContext('2d'); // image nette, curseur effacé, avant floutage
+const trail = []; // dernières positions du curseur (écran)
+api.onCursor((p) => { trail.push(p); if (trail.length > 4) trail.shift(); });
+function eraseCursor(k, bw) {
+  // Le curseur est incrusté dans la capture : on recouvre sa zone par un morceau d'image voisin, que le flou rend invisible.
+  for (const p of trail) {
+    const w = 44 * k, h = 52 * k, x = (p.x - 16) * k, y = (p.y - 14) * k;
+    const sx = x - w - 4 >= 0 ? x - w - 4 : Math.min(bw - w, x + w + 4);
+    actx.drawImage(A, sx, y, w, h, x, y, w, h);
+  }
+}
 function drawLive() {
   if (!liveOn || vid.readyState < 2) return;
   const bw = S.theme.blur < 8 ? 960 : 480, bh = Math.round(bw * scr.h / scr.w), k = bw / scr.w;
-  if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; }
-  bctx.filter = 'none'; bctx.drawImage(vid, 0, 0, bw, bh);
-  if (S.theme.blur > 0) { bctx.filter = `blur(${S.theme.blur * k}px) saturate(1.7) brightness(1.05)`; bctx.drawImage(vid, 0, 0, bw, bh); }
+  if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; A.width = bw; A.height = bh; }
+  actx.drawImage(vid, 0, 0, bw, bh); eraseCursor(k, bw);
+  bctx.filter = 'none'; bctx.drawImage(A, 0, 0);
+  if (S.theme.blur > 0) { bctx.filter = `blur(${S.theme.blur * k}px) saturate(1.7) brightness(1.05)`; bctx.drawImage(A, 0, 0); }
   for (const w of S.widgets) {
     const L = live.get(w.id); if (!L) continue;
     const hh = w.h + (L.extra || 0), c = L.cv, cw = Math.max(1, Math.round(w.w / 2)), chh = Math.max(1, Math.round(hh / 2));

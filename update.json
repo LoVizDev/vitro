@@ -1,14 +1,14 @@
 {
-  "version": "1.2.2",
-  "notes": "Survol des cartes corrigé : plus de clignotement au passage de la souris.",
+  "version": "1.2.3",
+  "notes": "La tache sombre qui suivait la souris sous les cartes est supprimée.",
   "files": [
     {
       "path": "app.js",
-      "sha256": "6488dac97f2a0cf1f228a3e74f06d92fbd48f5e813155f84a925c85edad6d893"
+      "sha256": "59013fe5f371d1d2f95d097cdcd025838929c4f3a19af624626514574352cb65"
     },
     {
       "path": "preload.js",
-      "sha256": "89e6782595176b4fb4f51bbb4d1d8ab3002e129bf2f8db9316c284e2febeb382"
+      "sha256": "be6ea14d2d033b041df20a1ff3343720634dedeb4fa74aa7ed37c4f8cc60d182"
     },
     {
       "path": "tray.png",
@@ -20,11 +20,11 @@
     },
     {
       "path": "version.json",
-      "sha256": "e1de2c73ea4e01dcbcab84b72ef69c59ba83d2aafeb70a156272376d7596f4e1"
+      "sha256": "9cbe56d0185e3839ccb522887a3f18861994edb599950e296ce466446c212c99"
     },
     {
       "path": "renderer/app.js",
-      "sha256": "6f5454e06886e7f9747e58f85545150e8f01c50f329f255c98a254edcb4209c2"
+      "sha256": "1e6bbffa6c26c04d7e40ca8a4bdb1e5b94dff774d240b22b026275d385cdd083"
     },
     {
       "path": "renderer/index.html",

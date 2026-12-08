@@ -40,10 +40,11 @@ body.edit .widget .edit { display: block; }
 .edit .rs { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; cursor: nwse-resize;
   background: linear-gradient(135deg, transparent 50%, rgba(255,255,255,.75) 50%); border-bottom-right-radius: var(--r); }
 
-#bar, #hint { position: fixed; left: 50%; transform: translateX(-50%) translateY(-90px); transition: transform .3s; pointer-events: none; }
+#bar, #hint { position: fixed; left: 50%; transform: translateX(-50%) translateY(-140px); transition: transform .3s; pointer-events: none; }
 #bar { top: 18px; display: flex; gap: 8px; align-items: center; padding: 8px 10px 8px 18px; border-radius: 999px; z-index: 50;
   background: rgba(30, 34, 50, .78); backdrop-filter: blur(24px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 12px 40px rgba(0,0,0,.4); }
-#hint { top: 78px; font-size: 13px; opacity: .8; white-space: nowrap; }
+#hint { top: 78px; font-size: 13px; opacity: 0; visibility: hidden; white-space: nowrap; }
+body.edit #hint { opacity: .8; visibility: visible; }
 body.edit #bar, body.edit #hint { transform: translateX(-50%); pointer-events: auto; }
 .brand { font-weight: 700; letter-spacing: .5px; margin-right: 8px; }
 #bar button, .btn { border: 0; border-radius: 999px; padding: 8px 16px; background: rgba(255,255,255,.14); }

@@ -62,22 +62,34 @@ function applyTheme() {
 let liveOn = false, liveStream = null;
 const vid = document.createElement('video'); vid.muted = true;
 const B = document.createElement('canvas'), bctx = B.getContext('2d');
-const A = document.createElement('canvas'), actx = A.getContext('2d'); // image nette, curseur effacé, avant floutage
-const trail = []; // dernières positions du curseur (écran)
-api.onCursor((p) => { trail.push(p); if (trail.length > 4) trail.shift(); });
-function eraseCursor(k, bw) {
-  // Le curseur est incrusté dans la capture : on recouvre sa zone par un morceau d'image voisin, que le flou rend invisible.
-  for (const p of trail) {
-    const w = 44 * k, h = 52 * k, x = (p.x - 16) * k, y = (p.y - 14) * k;
-    const sx = x - w - 4 >= 0 ? x - w - 4 : Math.min(bw - w, x + w + 4);
-    actx.drawImage(A, sx, y, w, h, x, y, w, h);
+const A = document.createElement('canvas'), actx = A.getContext('2d'); // fond « propre » mémorisé (sans curseur), avant floutage
+const T = document.createElement('canvas'), tctx = T.getContext('2d'); // image capturée courante, trouée autour du curseur
+const trail = []; let aReady = false; // positions récentes du curseur (écran)
+api.onCursor((p) => { trail.push({ x: p.x, y: p.y, t: performance.now() }); if (trail.length > 60) trail.shift(); });
+function cleanFrame(k, bw, bh) {
+  // Le curseur est incrusté dans la capture. Plutôt que de le masquer avec un morceau d'image voisin (ça se voyait),
+  // on garde en mémoire le fond tel qu'il était avant le passage du curseur : chaque nouvelle image met à jour tout
+  // l'écran sauf un couloir aux bords fondus le long du trajet récent de la souris, où l'ancien fond est conservé.
+  const now = performance.now();
+  while (trail.length > 1 && now - trail[0].t > 350) trail.shift();
+  tctx.globalCompositeOperation = 'source-over'; tctx.filter = 'none';
+  tctx.clearRect(0, 0, bw, bh); tctx.drawImage(vid, 0, 0, bw, bh);
+  if (aReady && trail.length) {
+    tctx.save();
+    tctx.globalCompositeOperation = 'destination-out'; tctx.filter = `blur(${Math.max(1, 12 * k)}px)`;
+    tctx.lineCap = 'round'; tctx.lineJoin = 'round'; tctx.lineWidth = 96 * k; tctx.strokeStyle = '#000';
+    tctx.beginPath();
+    trail.forEach((p, n) => { const x = (p.x + 8) * k, y = (p.y + 12) * k; n ? tctx.lineTo(x, y) : tctx.moveTo(x, y); });
+    const l = trail[trail.length - 1]; tctx.lineTo((l.x + 8) * k + 0.01, (l.y + 12) * k);
+    tctx.stroke(); tctx.restore();
   }
+  actx.drawImage(T, 0, 0); aReady = true;
 }
 function drawLive() {
   if (!liveOn || vid.readyState < 2) return;
   const bw = S.theme.blur < 8 ? 960 : 480, bh = Math.round(bw * scr.h / scr.w), k = bw / scr.w;
-  if (B.width !== bw || B.height !== bh) { B.width = bw; B.height = bh; A.width = bw; A.height = bh; }
-  actx.drawImage(vid, 0, 0, bw, bh); eraseCursor(k, bw);
+  if (B.width !== bw || B.height !== bh) { for (const c of [A, B, T]) { c.width = bw; c.height = bh; } aReady = false; }
+  cleanFrame(k, bw, bh);
   bctx.filter = 'none'; bctx.drawImage(A, 0, 0);
   if (S.theme.blur > 0) { bctx.filter = `blur(${S.theme.blur * k}px) saturate(1.7) brightness(1.05)`; bctx.drawImage(A, 0, 0); }
   for (const w of S.widgets) {

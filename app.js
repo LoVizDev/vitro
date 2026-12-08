@@ -28,29 +28,35 @@ function readWallpaper() {
   try { return 'data:image/jpeg;base64,' + fs.readFileSync(wallPath()).toString('base64'); } catch { return null; }
 }
 
+/* ---------- Diagnostic : état du helper écrit dans diag.json (dossier de données de Vitro) ---------- */
+const diag = { version: VERSION, started: new Date().toISOString() };
+function note(k, v) { diag[k] = v; try { fs.writeFileSync(path.join(app.getPath('userData'), 'diag.json'), JSON.stringify(diag, null, 2)); } catch { /* rien */ } }
+
 /* ---------- Helper PowerShell (ordre des fenêtres, touches média, lecture en cours) ---------- */
 function startHelper() {
   if (process.platform !== 'win32') return;
   const local = path.join(__dirname, 'helper.ps1'); // à côté du code (dev ou mise à jour), sinon dans les ressources de l'installeur
   const file = (!__dirname.includes('app.asar') && fs.existsSync(local)) ? local : path.join(process.resourcesPath, 'helper.ps1');
   helper = spawn('powershell.exe', ['-NoProfile', '-NoLogo', '-ExecutionPolicy', 'Bypass', '-File', file], { windowsHide: true });
+  note('helper', 'lancé');
   let buf = '';
   helper.stdout.on('data', (d) => {
     buf += d.toString('utf8');
     let i;
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-      if (line === 'READY') toBottom();
+      if (line === 'READY') { note('helper', 'prêt'); toBottom(); }
       if (line.startsWith('THUMB')) { const w = thumbWaiters.shift(); const b = line.slice(6).trim(); if (w) w(b ? 'data:image/jpeg;base64,' + b : null); }
       if (line.startsWith('MEDIA ')) {
         let o = {}; try { o = JSON.parse(line.slice(6)); } catch { /* vide */ }
+        if (JSON.stringify(o) !== diag.mediaRaw) { diag.mediaRaw = JSON.stringify(o); note('media', o); }
         const w = mediaWaiters.shift(); if (w) w(o);
       }
     }
   });
   helper.stderr.on('data', (d) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'helper.log'), d.toString('utf8')); } catch { /* rien */ } });
-  helper.on('exit', () => { helper = null; mediaWaiters.splice(0).forEach((w) => w({})); thumbWaiters.splice(0).forEach((w) => w(null)); });
-  helper.on('error', () => { helper = null; });
+  helper.on('exit', (code) => { note('helper', 'arrêté (code ' + code + ')'); helper = null; mediaWaiters.splice(0).forEach((w) => w({})); thumbWaiters.splice(0).forEach((w) => w(null)); });
+  helper.on('error', (e) => { note('helper', 'erreur : ' + String(e.message || e)); helper = null; });
 }
 function helperSend(cmd) { if (helper && helper.stdin.writable) helper.stdin.write(cmd + '\n'); }
 function toBottom() {
@@ -237,7 +243,7 @@ function registerIpc() {
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('media:get', () => new Promise((res) => {
-    if (!helper) return res({});
+    if (!helper) return res({ error: 'lecteur Windows inaccessible (helper arrêté)' });
     mediaWaiters.push(res); helperSend('media');
     setTimeout(() => { const i = mediaWaiters.indexOf(res); if (i >= 0) { mediaWaiters.splice(i, 1); res({}); } }, 5000);
   }));

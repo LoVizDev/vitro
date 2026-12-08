@@ -349,14 +349,9 @@ api.onWallpaper((d) => { rawWall = d; buildWall(); });
   applyTheme(); await buildWall();
   S.widgets.forEach(mount);
   if (S.theme.live !== false) startLive();
-  if (!S.theme.dockAdded) {
-    S.theme.dockAdded = 1;
-    if (!S.widgets.some((w) => w.type === 'dock')) {
-      const want = [/chrome/i, /opera/i, /spotify/i, /discord/i, /steam/i, /visual studio code/i, /claude/i], items = [];
-      try { const apps = await api.apps() || []; for (const re of want) { const a = apps.find((x) => re.test(x.name)); if (a && items.length < 7) items.push({ name: a.name, target: a.target }); } } catch { /* pas de liste */ }
-      const d = { id: uid(), type: 'dock', w: 620, h: 66, x: Math.round((innerWidth - 620) / 2), y: innerHeight - 66 - 16, cfg: { items, clock: true, battery: true } };
-      S.widgets.push(d); mount(d);
-    }
+  if (S.theme.dockAdded === 1) { // le dock posé automatiquement en 1.3.1 est retiré (il reste disponible dans le catalogue)
+    S.theme.dockAdded = 2;
+    S.widgets.filter((w) => w.type === 'dock').forEach(remove);
     save();
   }
   if (first) { save(); setEdit(true); }

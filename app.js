@@ -250,6 +250,32 @@ function registerIpc() {
   ipcMain.handle('media:key', (_e, k) => { if (KEYS[k]) helperSend('key ' + KEYS[k]); });
 
   ipcMain.handle('sys:get', () => sysInfo());
+  // Icône réelle d'une appli, d'un fichier ou d'un raccourci (pour le dock et le lanceur).
+  const iconCache = new Map();
+  ipcMain.handle('icon:get', async (_e, p) => {
+    if (typeof p !== 'string' || !p || /^https?:/i.test(p)) return null;
+    if (iconCache.has(p)) return iconCache.get(p);
+    let src = p, url = null;
+    try { if (/\.lnk$/i.test(p)) { const l = shell.readShortcutLink(p); if (l.target && fs.existsSync(l.target)) src = l.target; } } catch { /* raccourci illisible */ }
+    try { const img = await app.getFileIcon(src, { size: 'large' }); url = img.isEmpty() ? null : img.toDataURL(); } catch { /* pas d'icône */ }
+    iconCache.set(p, url); return url;
+  });
+  // Applications du menu Démarrer (raccourcis .lnk), pour le lanceur.
+  ipcMain.handle('apps:list', () => {
+    const roots = [path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs'),
+      path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')];
+    const out = new Map(), skip = /uninstall|d[ée]sinstall|readme|lisez|help|aide|documentation|license|licence|website|site web|release notes/i;
+    const walk = (dir, depth) => {
+      let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of list) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) { if (depth < 4) walk(full, depth + 1); }
+        else if (/\.lnk$/i.test(e.name)) { const name = e.name.replace(/\.lnk$/i, ''); if (!skip.test(name) && !out.has(name.toLowerCase())) out.set(name.toLowerCase(), { name, target: full }); }
+      }
+    };
+    roots.forEach((r) => walk(r, 0));
+    return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  });
   ipcMain.handle('update:check', () => checkUpdate(false));
   ipcMain.handle('update:install', wrap(() => installUpdate()));
   ipcMain.handle('ha:call', wrap(async (domain, service, data) => {

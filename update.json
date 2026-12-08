@@ -1,14 +1,14 @@
 {
-  "version": "1.2.5",
-  "notes": "Musique : titre et jaquette corrigés. Mises à jour détectées tout de suite, sans attendre GitHub.",
+  "version": "1.3.0",
+  "notes": "Nouveau : dock avec vraies icônes et lanceur d'applis, grande jaquette pour la musique, style Nuit.",
   "files": [
     {
       "path": "app.js",
-      "sha256": "dba3b47125f88ce647f339a9edb2b4c77994cefd1463a8c39d85d6fa229ad2ec"
+      "sha256": "b73b165d9f3359f3cb9f5bd522ceca06071e241a8adb480bc23a68ecb951b4d7"
     },
     {
       "path": "preload.js",
-      "sha256": "be6ea14d2d033b041df20a1ff3343720634dedeb4fa74aa7ed37c4f8cc60d182"
+      "sha256": "ebbc033992adc4d7cdbb5771c5982f737300ea5837d49067505bd3d0885f42bb"
     },
     {
       "path": "tray.png",
@@ -20,11 +20,11 @@
     },
     {
       "path": "version.json",
-      "sha256": "9ed9915893cec3d19609db4254dce2dae8e7cfd35a0f411bcdd4402fa853525d"
+      "sha256": "0f080536d0172afc639f1b281afa58122d5d1f60035cc1c60d48bc8d3d0c3a21"
     },
     {
       "path": "renderer/app.js",
-      "sha256": "24976f623d650201daad66620de2c7da0951d564b33f89207deb82ad6f2ac399"
+      "sha256": "d0aa333208ce3a66b181649f8a83d6456ab01aa4d333daba187e768dc3b4e044"
     },
     {
       "path": "renderer/index.html",
@@ -32,11 +32,11 @@
     },
     {
       "path": "renderer/style.css",
-      "sha256": "ebdd0bbf7678d1b02b03d095f01e36e75e6be79bcbe792435d4534718249605a"
+      "sha256": "dc8eca118ed69e421136d9e9d169603bb75aabc6149c8c9b199da89e0a6c511e"
     },
     {
       "path": "renderer/widgets.js",
-      "sha256": "3a1b3756eb549d9c3dca4692f4c1ebde42cf3e1d673784f0050c4511ad968135"
+      "sha256": "dc4b0a2da2267f04e6d718a7b357ae27b7b8fc4985fff6db4e67b9b055d4ed30"
     }
   ]
 }

@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('api', {
     getConf: inv('ha:getConf'), setConf: inv('ha:setConf'),
     list: inv('ha:list'), states: inv('ha:states'), act: inv('ha:act'), call: inv('ha:call'),
   },
-  sys: inv('sys:get'),
+  sys: inv('sys:get'), icon: inv('icon:get'), apps: inv('apps:list'),
   update: { check: inv('update:check'), install: inv('update:install') },
   onUpdate: (cb) => ipcRenderer.on('update:available', (_e, d) => cb(d)),
   onCursor: (cb) => ipcRenderer.on('cursor', (_e, d) => cb(d)),

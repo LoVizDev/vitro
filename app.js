@@ -46,7 +46,11 @@ function startHelper() {
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (line === 'READY') { note('helper', 'prêt'); toBottom(); }
-      if (line.startsWith('THUMB')) { const w = thumbWaiters.shift(); const b = line.slice(6).trim(); if (w) w(b ? 'data:image/jpeg;base64,' + b : null); }
+      if (line.startsWith('THUMB')) {
+        const w = thumbWaiters.shift(), b = line.slice(6).trim(), bad = !b || b.startsWith('ERR');
+        note('jaquette', bad ? (b || 'vide') : 'ok, ' + Math.round(b.length * 0.75) + ' octets');
+        if (w) w(bad ? null : `data:image/${b.startsWith('iVBOR') ? 'png' : 'jpeg'};base64,` + b);
+      }
       if (line.startsWith('MEDIA ')) {
         let o = {}; try { o = JSON.parse(line.slice(6)); } catch { /* vide */ }
         if (JSON.stringify(o) !== diag.mediaRaw) { diag.mediaRaw = JSON.stringify(o); note('media', o); }

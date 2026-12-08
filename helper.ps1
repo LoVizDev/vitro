@@ -36,20 +36,38 @@ function Get-Session {
   return $null
 }
 function Get-Thumb {
+  $stage = 'session'
   try {
     $s = Get-Session
-    if ($null -eq $s) { return '' }
+    if ($null -eq $s) { return 'ERR pas de session' }
+    $stage = 'proprietes'
     $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
-    if ($null -eq $p.Thumbnail) { return '' }
+    if ($null -eq $p.Thumbnail) { return 'ERR le lecteur ne fournit pas de jaquette' }
+    $stage = 'ouverture'
     [Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
     $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
-    $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
-    $ms = New-Object System.IO.MemoryStream
-    $net.CopyTo($ms)
-    $b = [Convert]::ToBase64String($ms.ToArray())
-    $ms.Dispose(); $net.Dispose()
-    return $b
-  } catch { return '' }
+    if ($null -eq $st) { return 'ERR flux vide' }
+    $size = [int]$st.Size
+    $bytes = $null
+    $stage = 'lecture A'
+    try {
+      $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
+      $ms = New-Object System.IO.MemoryStream
+      $net.CopyTo($ms)
+      $bytes = $ms.ToArray()
+      $ms.Dispose(); $net.Dispose()
+    } catch {
+      $errA = $_.Exception.Message
+      $stage = 'lecture B (apres A: ' + $errA + ')'
+      [Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
+      $r = New-Object Windows.Storage.Streams.DataReader($st.GetInputStreamAt(0))
+      Await ($r.LoadAsync([uint32]$size)) ([uint32]) | Out-Null
+      $bytes = New-Object byte[] $size
+      $r.ReadBytes($bytes)
+    }
+    if ($null -eq $bytes -or $bytes.Length -eq 0) { return 'ERR image vide (taille annoncee ' + $size + ')' }
+    return [Convert]::ToBase64String($bytes)
+  } catch { return 'ERR ' + $stage + ' : ' + $_.Exception.Message }
 }
 function Get-Media {
   try {

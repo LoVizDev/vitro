@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   saveConfig: inv('config:save'),
   setIgnore: (v) => ipcRenderer.send('mouse:ignore', v),
   liveBlur: (v) => ipcRenderer.send('blur:live', v),
+  shape: (rects) => ipcRenderer.send('shape', rects),
   editState: (v) => ipcRenderer.send('edit:state', v),
   open: inv('open'),
   pickFile: inv('pick'),

@@ -1,14 +1,14 @@
 {
-  "version": "1.2.1",
-  "notes": "Canal de mise à jour sur le dépôt LoVizDev/vitro.",
+  "version": "1.2.2",
+  "notes": "Survol des cartes corrigé : plus de clignotement au passage de la souris.",
   "files": [
     {
       "path": "app.js",
-      "sha256": "2b42585ebc0c50b3f74fd3bed5616841fb8c95dfaf8658f9fb1071c9b6aa047d"
+      "sha256": "6488dac97f2a0cf1f228a3e74f06d92fbd48f5e813155f84a925c85edad6d893"
     },
     {
       "path": "preload.js",
-      "sha256": "b80261757c070ebc448ea46f16c65eb1f8f5cd2c43ad8dd81a71e0998ec972d3"
+      "sha256": "89e6782595176b4fb4f51bbb4d1d8ab3002e129bf2f8db9316c284e2febeb382"
     },
     {
       "path": "tray.png",
@@ -20,11 +20,11 @@
     },
     {
       "path": "version.json",
-      "sha256": "803e316eaaee621347f025575de233817c19fc9d9e42062acb3fd13c3ede4a28"
+      "sha256": "e1de2c73ea4e01dcbcab84b72ef69c59ba83d2aafeb70a156272376d7596f4e1"
     },
     {
       "path": "renderer/app.js",
-      "sha256": "ec946207e3075e5ab09ff28c5cd0aa4686d878a66085a6424ee17fc022f5fdcd"
+      "sha256": "6f5454e06886e7f9747e58f85545150e8f01c50f329f255c98a254edcb4209c2"
     },
     {
       "path": "renderer/index.html",
@@ -32,7 +32,7 @@
     },
     {
       "path": "renderer/style.css",
-      "sha256": "a40f20d5946a720d7f093d4332d017764af8254d6be3b9407666aa55cb0f050e"
+      "sha256": "ebdd0bbf7678d1b02b03d095f01e36e75e6be79bcbe792435d4534718249605a"
     },
     {
       "path": "renderer/widgets.js",

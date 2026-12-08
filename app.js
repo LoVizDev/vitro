@@ -12,7 +12,8 @@ const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(
 let win, tray, helper, editing = false, updInfo = null, updManifest = null, refreshTray = () => {};
 const mediaWaiters = [], thumbWaiters = [];
 const cfgPath = () => path.join(app.getPath('userData'), 'config.json');
-let cfg = { widgets: null, theme: null, mode: 'desktop', ha: { url: '', token: '' } };
+let cfg = { widgets: null, theme: null, mode: 'desktop', hit: 'shape', ha: { url: '', token: '' } };
+let lastRects = null;
 
 function loadCfg() {
   try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(cfgPath(), 'utf8')) }; } catch { /* premier lancement */ }
@@ -58,6 +59,25 @@ function toBottom() {
   helperSend('bottom ' + id);
 }
 
+/* ---------- Zone cliquable ----------
+   Mode « shape » : la fenêtre est découpée autour des widgets, le reste de l'écran ne lui appartient pas,
+   donc les clics passent naturellement. Plus besoin de basculer le mode « clic traversant » au survol
+   (c'est ce basculement qui faisait clignoter les cartes sous Windows). Mode « toggle » : ancien comportement. */
+function applyHit() {
+  if (!win) return;
+  try {
+    if (cfg.hit === 'toggle') { win.setShape([]); win.setIgnoreMouseEvents(!editing, { forward: true }); return; }
+    win.setIgnoreMouseEvents(false);
+    const b = win.getBounds(), full = [{ x: 0, y: 0, width: b.width, height: b.height }];
+    if (editing) return win.setShape(full);
+    const rects = (lastRects || []).map((r) => {
+      const x = Math.max(0, Math.round(r.x)), y = Math.max(0, Math.round(r.y));
+      return { x, y, width: Math.max(1, Math.min(b.width, Math.round(r.x + r.width)) - x), height: Math.max(1, Math.min(b.height, Math.round(r.y + r.height)) - y) };
+    }).filter((r) => r.x < b.width && r.y < b.height);
+    win.setShape(rects.length ? rects : [{ x: 0, y: 0, width: 1, height: 1 }]);
+  } catch (e) { console.error('zone cliquable', e); }
+}
+
 /* ---------- Fenêtre ---------- */
 function applyMode() {
   if (!win) return;
@@ -72,7 +92,7 @@ function createWindow() {
     hasShadow: false, show: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false },
   });
-  win.setIgnoreMouseEvents(true, { forward: true });
+  applyHit();
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => {
     win.showInactive(); applyMode();
@@ -99,6 +119,7 @@ function buildTray() {
     { label: 'Toujours au premier plan', type: 'radio', checked: cfg.mode === 'top', click: () => { cfg.mode = 'top'; saveCfg(); applyMode(); } },
     { type: 'separator' },
     { label: 'Afficher / masquer\tCtrl+Alt+H', click: toggleVisible },
+    { label: 'Survol : mode compatible (si un widget disparaît)', type: 'checkbox', checked: cfg.hit === 'toggle', click: (m) => { cfg.hit = m.checked ? 'toggle' : 'shape'; saveCfg(); applyHit(); } },
     { label: 'Lancer au démarrage de Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin,
       click: (m) => { app.setLoginItemSettings({ openAtLogin: m.checked }); } },
     { label: updInfo && updInfo.available ? `Installer la mise à jour ${updInfo.latest}` : `Rechercher une mise à jour (v${VERSION})`,
@@ -181,9 +202,10 @@ function registerIpc() {
     };
   });
   ipcMain.handle('config:save', (_e, c) => { cfg.widgets = c.widgets; cfg.theme = c.theme; saveCfg(); });
-  ipcMain.on('mouse:ignore', (_e, v) => { if (win) win.setIgnoreMouseEvents(!!v, { forward: true }); });
+  ipcMain.on('mouse:ignore', (_e, v) => { if (win && cfg.hit === 'toggle') win.setIgnoreMouseEvents(!!v, { forward: true }); });
+  ipcMain.on('shape', (_e, rects) => { lastRects = Array.isArray(rects) ? rects : null; applyHit(); });
   ipcMain.on('blur:live', (_e, v) => { if (win) win.setContentProtection(!!v); });
-  ipcMain.on('edit:state', (_e, v) => { editing = !!v; if (!editing) applyMode(); });
+  ipcMain.on('edit:state', (_e, v) => { editing = !!v; applyHit(); if (!editing) applyMode(); });
   ipcMain.handle('open', (_e, target) => {
     if (typeof target !== 'string' || !target) return;
     if (/^https?:\/\//i.test(target)) return shell.openExternal(target);
@@ -258,7 +280,7 @@ app.whenReady().then(() => {
       clearTimeout(t); t = setTimeout(() => win && win.webContents.send('wallpaper', readWallpaper()), 800);
     });
   } catch { /* pas de fond lisible */ }
-  screen.on('display-metrics-changed', () => { if (win) { win.setBounds(screen.getPrimaryDisplay().workArea); win.webContents.reload(); } });
+  screen.on('display-metrics-changed', () => { if (win) { win.setBounds(screen.getPrimaryDisplay().workArea); lastRects = null; applyHit(); win.webContents.reload(); } });
 });
 app.on('second-instance', toggleEdit);
 app.on('window-all-closed', () => app.quit());

@@ -144,7 +144,7 @@ select option { color: #000; }
 /* Lecture en cours : la jaquette remplit la carte, titre et commandes apparaissent au survol */
 .np { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .np .art { position: absolute; inset: 0; display: grid; place-items: center; }
-.np .art img { width: 100%; height: 100%; object-fit: cover; }
+.np .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .np .art svg { width: 34%; height: 34%; opacity: .5; }
 .npo { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 14px;
   background: linear-gradient(to top, rgba(0,0,0,.78), rgba(0,0,0,.25) 55%, transparent 80%); opacity: 0; transition: opacity .25s; }

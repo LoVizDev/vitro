@@ -9,7 +9,7 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'),
 const FEED = 'https://raw.githubusercontent.com/LoVizDev/vitro/main/';
 const cmpV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 
-let win, tray, helper, editing = false, updInfo = null, updManifest = null, refreshTray = () => {};
+let win, tray, helper, editing = false, updInfo = null, updManifest = null, updBase = null, refreshTray = () => {};
 const mediaWaiters = [], thumbWaiters = [];
 const cfgPath = () => path.join(app.getPath('userData'), 'config.json');
 let cfg = { widgets: null, theme: null, mode: 'desktop', hit: 'shape', ha: { url: '', token: '' } };
@@ -48,6 +48,7 @@ function startHelper() {
       }
     }
   });
+  helper.stderr.on('data', (d) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'helper.log'), d.toString('utf8')); } catch { /* rien */ } });
   helper.on('exit', () => { helper = null; mediaWaiters.splice(0).forEach((w) => w({})); thumbWaiters.splice(0).forEach((w) => w(null)); });
   helper.on('error', () => { helper = null; });
 }
@@ -136,7 +137,15 @@ function toggleVisible() { if (!win) return; if (win.isVisible()) win.hide(); el
 /* ---------- Mises à jour intégrées (code téléchargé depuis le dépôt GitHub, sans réinstaller) ---------- */
 async function checkUpdate(notify) {
   try {
-    const r = await net.fetch(FEED + 'update.json?t=' + Date.now(), { cache: 'no-store' });
+    // raw.githubusercontent.com garde la branche en cache ~5 min : on demande d'abord à l'API l'identifiant du dernier
+    // commit, puis on lit les fichiers à l'adresse de ce commit précis (jamais périmée, et toujours cohérente).
+    updBase = FEED;
+    try {
+      const c = await net.fetch('https://api.github.com/repos/LoVizDev/vitro/commits/main', { headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'Vitro' }, cache: 'no-store' });
+      const sha = c.ok ? (await c.text()).trim() : '';
+      if (/^[0-9a-f]{40}$/.test(sha)) updBase = `https://raw.githubusercontent.com/LoVizDev/vitro/${sha}/`;
+    } catch { /* API indisponible : on garde la branche */ }
+    const r = await net.fetch(updBase + 'update.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status === 404 ? 'aucune mise à jour publiée' : 'erreur ' + r.status);
     const m = await r.json(); updManifest = m;
     updInfo = { current: VERSION, latest: m.version, notes: m.notes || '', available: cmpV(m.version, VERSION) > 0 };
@@ -151,7 +160,7 @@ async function installUpdate() {
   fs.rmSync(tmp, { recursive: true, force: true });
   for (const f of m.files) {
     if (!/^[\w.\-\/]+$/.test(f.path) || f.path.includes('..') || f.path.startsWith('/')) throw new Error('Fichier refusé : ' + f.path);
-    const r = await net.fetch(FEED + f.path + '?t=' + Date.now(), { cache: 'no-store' });
+    const r = await net.fetch((updBase || FEED) + f.path + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw new Error('Téléchargement impossible : ' + f.path);
     const buf = Buffer.from(await r.arrayBuffer());
     if (crypto.createHash('sha256').update(buf).digest('hex') !== f.sha256) throw new Error('Fichier pas encore à jour côté GitHub (' + f.path + '). Réessaie dans quelques minutes.');

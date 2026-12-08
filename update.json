@@ -1,10 +1,10 @@
 {
-  "version": "1.2.4",
-  "notes": "Curseur : plus de masque visible ni d'ombre qui suit la souris sous les cartes.",
+  "version": "1.2.5",
+  "notes": "Musique : titre et jaquette corrigés. Mises à jour détectées tout de suite, sans attendre GitHub.",
   "files": [
     {
       "path": "app.js",
-      "sha256": "59013fe5f371d1d2f95d097cdcd025838929c4f3a19af624626514574352cb65"
+      "sha256": "dba3b47125f88ce647f339a9edb2b4c77994cefd1463a8c39d85d6fa229ad2ec"
     },
     {
       "path": "preload.js",
@@ -16,11 +16,11 @@
     },
     {
       "path": "helper.ps1",
-      "sha256": "6cb16ac3d56f77896aa51db5b6586162b84a41d8464c3985a0503898aec6c30a"
+      "sha256": "4113fa53ecaa4057b10df4c3c666679441e809e567cb140087a852dc3e3d0b72"
     },
     {
       "path": "version.json",
-      "sha256": "ea920ac521b582f313673b0464699c899fc410ce47b4afb554df2adcd8d8d4d4"
+      "sha256": "9ed9915893cec3d19609db4254dce2dae8e7cfd35a0f411bcdd4402fa853525d"
     },
     {
       "path": "renderer/app.js",
@@ -36,7 +36,7 @@
     },
     {
       "path": "renderer/widgets.js",
-      "sha256": "a6601d3b4bd8d133e557d6857b677ff7fef5f2ecaf7611beeb3f7ca5de979c4f"
+      "sha256": "3a1b3756eb549d9c3dca4692f4c1ebde42cf3e1d673784f0050c4511ad968135"
     }
   ]
 }

@@ -18,7 +18,7 @@ function Init-Media {
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
   $script:asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
     $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
-  [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime] | Out-Null
+  [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime] | Out-Null
   $script:mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
 }
 function Await($op, $type) {
@@ -26,14 +26,22 @@ function Await($op, $type) {
   $t.Wait(3000) | Out-Null
   $t.Result
 }
+function Get-Session {
+  if ($null -eq $script:mgr) { Init-Media }
+  $s = $script:mgr.GetCurrentSession()
+  if ($null -ne $s) { return $s }
+  $all = $script:mgr.GetSessions()
+  foreach ($x in $all) { if ([string]$x.GetPlaybackInfo().PlaybackStatus -eq 'Playing') { return $x } }
+  foreach ($x in $all) { return $x }
+  return $null
+}
 function Get-Thumb {
   try {
-    if ($null -eq $script:mgr) { Init-Media }
-    $s = $script:mgr.GetCurrentSession()
+    $s = Get-Session
     if ($null -eq $s) { return '' }
     $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
     if ($null -eq $p.Thumbnail) { return '' }
-    [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime] | Out-Null
+    [Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
     $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
     $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
     $ms = New-Object System.IO.MemoryStream
@@ -45,8 +53,7 @@ function Get-Thumb {
 }
 function Get-Media {
   try {
-    if ($null -eq $script:mgr) { Init-Media }
-    $s = $script:mgr.GetCurrentSession()
+    $s = Get-Session
     if ($null -eq $s) { return '{}' }
     $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
     $o = @{
@@ -56,7 +63,7 @@ function Get-Media {
       app    = [string]$s.SourceAppUserModelId
     }
     return ($o | ConvertTo-Json -Compress)
-  } catch { return '{}' }
+  } catch { $script:mgr = $null; return (@{ error = [string]$_.Exception.Message } | ConvertTo-Json -Compress) }
 }
 
 [Console]::Out.WriteLine('READY')

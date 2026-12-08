@@ -204,7 +204,17 @@ function registerIpc() {
   ipcMain.handle('config:save', (_e, c) => { cfg.widgets = c.widgets; cfg.theme = c.theme; saveCfg(); });
   ipcMain.on('mouse:ignore', (_e, v) => { if (win && cfg.hit === 'toggle') win.setIgnoreMouseEvents(!!v, { forward: true }); });
   ipcMain.on('shape', (_e, rects) => { lastRects = Array.isArray(rects) ? rects : null; applyHit(); });
-  ipcMain.on('blur:live', (_e, v) => { if (win) win.setContentProtection(!!v); });
+  // Flou en direct : on suit le curseur pour l'effacer de l'image capturée (sinon une tache sombre le suit sous les cartes).
+  let curT = null, lastCur = '';
+  ipcMain.on('blur:live', (_e, v) => {
+    if (win) win.setContentProtection(!!v);
+    clearInterval(curT); curT = null;
+    if (v) curT = setInterval(() => {
+      if (!win || win.isDestroyed()) return;
+      const p = screen.getCursorScreenPoint(), b = screen.getPrimaryDisplay().bounds, k = p.x + ',' + p.y;
+      if (k !== lastCur) { lastCur = k; win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y }); }
+    }, 16);
+  });
   ipcMain.on('edit:state', (_e, v) => { editing = !!v; applyHit(); if (!editing) applyMode(); });
   ipcMain.handle('open', (_e, target) => {
     if (typeof target !== 'string' || !target) return;

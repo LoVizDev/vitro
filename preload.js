@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   sys: inv('sys:get'),
   update: { check: inv('update:check'), install: inv('update:install') },
   onUpdate: (cb) => ipcRenderer.on('update:available', (_e, d) => cb(d)),
+  onCursor: (cb) => ipcRenderer.on('cursor', (_e, d) => cb(d)),
   onEdit: (cb) => ipcRenderer.on('edit:toggle', () => cb()),
   onWallpaper: (cb) => ipcRenderer.on('wallpaper', (_e, d) => cb(d)),
 });

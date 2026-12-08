@@ -287,7 +287,7 @@ window.WIDGETS = {
       let last = null, playing = null;
       const poll = async () => {
         const m = await api.media.get(), id = (m.title || '') + '|' + (m.artist || '');
-        tt.textContent = m.title || '—'; ar.textContent = m.title ? (m.artist || '') : 'Rien en lecture';
+        tt.textContent = m.title || '—'; ar.textContent = m.title ? (m.artist || '') : m.error ? 'Erreur : ' + m.error : 'Rien en lecture';
         if ((m.status === 'Playing') !== playing) { playing = m.status === 'Playing'; pp.innerHTML = svg(playing ? 'pause' : 'play'); }
         if (id !== last) {
           last = id;

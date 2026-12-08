@@ -47,20 +47,28 @@ function Get-Thumb {
     [Windows.Storage.Streams.IRandomAccessStreamWithContentType,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
     $st = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
     if ($null -eq $st) { return 'ERR flux vide' }
-    $size = [int]$st.Size
+    # PowerShell voit ce flux comme un objet COM generique : on passe par la reflexion .NET, qui sait le convertir.
+    [Windows.Storage.Streams.IInputStream,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
+    [Windows.Storage.Streams.IRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
+    $size = 0
     $bytes = $null
     $stage = 'lecture A'
     try {
-      $net = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
+      $m = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [Type[]]@([Windows.Storage.Streams.IInputStream]))
+      $net = $m.Invoke($null, @($st))
       $ms = New-Object System.IO.MemoryStream
       $net.CopyTo($ms)
       $bytes = $ms.ToArray()
       $ms.Dispose(); $net.Dispose()
     } catch {
       $errA = $_.Exception.Message
+      if ($null -ne $_.Exception.InnerException) { $errA = $_.Exception.InnerException.Message }
       $stage = 'lecture B (apres A: ' + $errA + ')'
       [Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime] | Out-Null
-      $r = New-Object Windows.Storage.Streams.DataReader($st.GetInputStreamAt(0))
+      $ras = [Windows.Storage.Streams.IRandomAccessStream]
+      $size = [int]$ras.GetProperty('Size').GetValue($st, $null)
+      $inp = $ras.GetMethod('GetInputStreamAt').Invoke($st, @([uint64]0))
+      $r = [Activator]::CreateInstance([Windows.Storage.Streams.DataReader], @($inp))
       Await ($r.LoadAsync([uint32]$size)) ([uint32]) | Out-Null
       $bytes = New-Object byte[] $size
       $r.ReadBytes($bytes)

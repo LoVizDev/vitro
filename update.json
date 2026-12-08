@@ -1,6 +1,6 @@
 {
-  "version": "1.3.3",
-  "notes": "Musique : lecture de la jaquette revue, avec diagnostic.",
+  "version": "1.3.4",
+  "notes": "Musique : la jaquette est lue autrement (correction du flux Windows).",
   "files": [
     {
       "path": "app.js",
@@ -16,11 +16,11 @@
     },
     {
       "path": "helper.ps1",
-      "sha256": "4263151990cd7b1b8450000051347a81d3a0f1cf6627b351f47b5525941bcc1e"
+      "sha256": "00dcdc24ffb037f89286543a5936d108d425bd4ae981d06ff79b40c656f1eaad"
     },
     {
       "path": "version.json",
-      "sha256": "7c2af2f4853d954339bc1a764b8e39943cad2fa82a39db3f0f782574af028c64"
+      "sha256": "f0838581e7ab3a388ad28ea581939929efbb0c06c540e397ab0a91fdb199d6dc"
     },
     {
       "path": "renderer/app.js",
